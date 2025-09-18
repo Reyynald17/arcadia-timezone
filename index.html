@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Arcadia Timezone</title>
+<style>
+body {
+  margin: 0;
+  display: flex;
+  height: 100vh;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #0a0f1a 0%, #1a2332 100%);
+  color: #eee;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 320px;
+  background: linear-gradient(180deg, #111927 0%, #1e293b 100%);
+  padding: 20px;
+  box-sizing: border-box;
+  border-right: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+}
+
+.sidebar h1 {
+  font-size: 24px;
+  margin: 0 0 20px 0;
+  background: linear-gradient(45deg, #60a5fa, #34d399);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 2px 10px rgba(96, 165, 250, 0.3);
+}
+
+.time-section {
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 15px;
+  margin: 15px 0;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+}
+
+.time-label {
+  font-size: 14px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.clock {
+  font-family: 'Courier New', monospace;
+  font-size: 28px;
+  margin: 8px 0;
+  color: #60a5fa;
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+  font-weight: bold;
+}
+
+.date {
+  font-size: 16px;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+.selected-zone {
+  color: #34d399;
+  font-weight: bold;
+}
+
+.map-container {
+  flex: 1;
+  background: #000;
+  position: relative;
+  overflow: hidden;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.world-map {
+  filter: brightness(0.8) contrast(1.1);
+}
+
+.zone-rect {
+  fill: transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.zone-rect:hover {
+  fill: rgba(96, 165, 250, 0.15);
+  stroke: rgba(96, 165, 250, 0.5);
+  stroke-width: 2;
+}
+
+.zone-rect.selected {
+  fill: rgba(52, 211, 153, 0.2);
+  stroke: rgba(52, 211, 153, 0.8);
+  stroke-width: 2;
+}
+
+.zone-line {
+  stroke: rgba(255,255,255,0.3);
+  stroke-width: 1;
+  opacity: 0.7;
+  transition: opacity 0.3s ease;
+}
+
+.zone-line:hover {
+  opacity: 1;
+}
+
+/* Day/Night overlay */
+.day-night-overlay {
+  pointer-events: none;
+}
+
+.night-zone {
+  fill: rgba(0, 20, 40, 0.6);
+  opacity: 0.8;
+}
+
+.twilight-zone {
+  fill: rgba(255, 140, 0, 0.4);
+  opacity: 0.7;
+}
+
+/* Zone labels */
+.zone-label {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  fill: rgba(255,255,255,0.8);
+  text-anchor: middle;
+  pointer-events: none;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+}
+
+/* Sun position indicator */
+.sun-indicator {
+  fill: #fbbf24;
+  stroke: #f59e0b;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 15px #fbbf24);
+  animation: sunGlow 3s ease-in-out infinite alternate;
+}
+
+.sun-ray {
+  stroke: #fbbf24;
+  stroke-width: 2;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 5px #fbbf24);
+}
+
+@keyframes sunGlow {
+  0% { filter: drop-shadow(0 0 15px #fbbf24); }
+  100% { filter: drop-shadow(0 0 25px #f59e0b); }
+}
+
+/* Equator line */
+.equator-line {
+  stroke: #ef4444;
+  stroke-width: 2;
+  stroke-dasharray: 10, 5;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px #ef4444);
+}
+
+.equator-label {
+  fill: #ef4444;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  text-anchor: end;
+  opacity: 0.9;
+  filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.8));
+}
+
+/* Control panel */
+.controls {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(17, 25, 39, 0.9);
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+}
+
+.control-button {
+  background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  margin: 2px;
+  transition: all 0.3s ease;
+}
+
+.control-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  margin-right: 8px;
+  animation: pulse 2s infinite;
+}
+</style>
+</head>
+<body>
+  <div class="sidebar">
+    <h1>Arcadia Timezones</h1>
+    
+    <div class="time-section">
+      <div class="time-label">
+        <span class="live-indicator"></span>Waktu UTC (ACD) Sekarang
+      </div>
+      <div id="acdClock" class="clock">--:--:--</div>
+      <div id="acdDate" class="date">Loading...</div>
+    </div>
+
+    <div class="time-section">
+      <div class="time-label">Zona Terpilih</div>
+      <div id="selZone" class="selected-zone">Klik strip di peta</div>
+      <div id="selClock" class="clock">--:--:--</div>
+      <div id="selOffset" class="date">Offset: --</div>
+    </div>
+
+    <div class="time-section">
+      <div class="time-label">Info Zona</div>
+      <div id="zoneInfo" class="date">
+        Pilih zona waktu untuk melihat informasi detail
+      </div>
+    </div>
+  </div>
+
+  <div class="map-container">
+    <div class="controls">
+      <button class="control-button" onclick="toggleDayNight()">
+        <span id="dayNightToggle">Day/Night</span>
+      </button>
+      <button class="control-button" onclick="toggleEquator()">
+        <span id="equatorToggle">Hide Equator</span>
+      </button>
+      <button class="control-button" onclick="resetSelection()">
+        Reset
+      </button>
+    </div>
+
+    <svg id="arcadiaMap" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="sunGradient" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+          <stop offset="70%" style="stop-color:#f59e0b;stop-opacity:0.8" />
+          <stop offset="100%" style="stop-color:#d97706;stop-opacity:0.4" />
+        </radialGradient>
+      </defs>
+      <image href="Arcadia 2025-09-18-10-04.svg" x="0" y="0" width="1000" height="500" class="world-map"/>
+      <g id="equatorLine">
+        <line x1="0" y1="250" x2="1000" y2="250" class="equator-line" />
+        <text x="950" y="245" class="equator-label">Khatulistiwa</text>
+      </g>>
+      <g id="dayNightLayer" class="day-night-overlay"></g>
+      <g id="zones"></g>
+      <g id="zoneLabels"></g>
+      <g id="sunIndicator"></g>
+    </svg>
+  </div>
+
+<script>
+const acdEpoch = new Date("2025-08-18T00:00:00+07:00"); // atmin epoch
+const acdDayInSeconds = 27*60 + 37; // 1657 s
+
+function pad(n){ return String(n).padStart(2,"0"); }
+
+function getACD(now=new Date()){
+  const elapsed = (now - acdEpoch)/1000;
+  const acdSeconds = elapsed / (acdDayInSeconds/86400); //RL->ACD
+  const days = Math.floor(acdSeconds / 86400);
+  const year = 1901 + Math.floor(days/360);
+  const month = Math.floor((days%360)/30)+1;
+  const day = (days%30)+1;
+  const sDay = acdSeconds % 86400;
+  const h = Math.floor(sDay/3600);
+  const m = Math.floor((sDay%3600)/60);
+  const s = Math.floor(sDay%60);
+  return {year,month,day,hour:h,minute:m,second:s};
+}
+const svg = document.getElementById("arcadiaMap");
+const zonesGroup = document.getElementById("zones");
+const labelsGroup = document.getElementById("zoneLabels");
+const dayNightLayer = document.getElementById("dayNightLayer");
+const sunIndicator = document.getElementById("sunIndicator");
+const vb = svg.viewBox.baseVal;
+const stripWidth = vb.width/24;
+
+let selectedOffset = null;
+let selectedRect = null;
+let showDayNight = false;
+let showEquator = true;
+// nama zona
+const zoneNames = {
+  '-9': 'Laut Solvinar', '-8': 'Alaska', '-7': 'Heldoria', '-6': 'Solvinar Utara', 
+  '-5': 'Teluk Corvus', '-4': 'Solvinar Selatan', '-3': 'Huares', '-2': 'Laut Soloria',
+  '-1': 'Trafonse', '0': 'UTC/GMT', '1': 'Auroria Tengah', '2': 'Auroria Timur',
+  '3': 'Mizrachia Tengah', '4': 'Surestania', '5': 'Valais-Sylvia', '6': 'Afro',
+  '7': 'Praesham', '8': 'Magdan Barat', '9': 'Magdan Tengah', '10': 'Rayashki Timur',
+  '11': 'Nusantara Tengah', '12': 'Nusantara Timur', '13' : 'Teluk Magdan', '14' : 'Laut Solvinar'
+};
+function buildTimezoneStrips() {
+  zonesGroup.innerHTML = '';
+  labelsGroup.innerHTML = '';
+
+  for(let i=0;i<24;i++){
+    const offset = (i - 12) + 3;
+    const x = i*stripWidth;
+    if(i>0){
+      const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1",x);
+      line.setAttribute("y1",0);
+      line.setAttribute("x2",x);
+      line.setAttribute("y2",vb.height);
+      line.setAttribute("class","zone-line");
+      zonesGroup.appendChild(line);
+    }
+    const rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    rect.setAttribute("x",x);
+    rect.setAttribute("y",0);
+    rect.setAttribute("width",stripWidth);
+    rect.setAttribute("height",vb.height);
+    rect.setAttribute("class","zone-rect");
+    rect.dataset.offset = offset;
+    rect.addEventListener("click",()=>selectZone(offset, rect));
+    zonesGroup.appendChild(rect);
+    const label = document.createElementNS("http://www.w3.org/2000/svg","text");
+    label.setAttribute("x", x + stripWidth/2);
+    label.setAttribute("y", 25);
+    label.setAttribute("class", "zone-label");
+    label.textContent = offset >= 0 ? `+${offset}` : `${offset}`;
+    labelsGroup.appendChild(label);
+  }
+}
+function updateDayNight() {
+  const t = getACD(new Date());
+  const currentHour = t.hour + (t.minute / 60) + (t.second / 3600);
+  dayNightLayer.innerHTML = '';
+  sunIndicator.innerHTML = '';
+
+  // Calculate sun position on equator (matahari bergerak di khatulistiwa)
+  // Jam 12 (siang) = tengah peta, jam 0 (tengah malam) = ujung kiri/kanan
+  // Matahari bergerak dari timur (kanan) ke barat (kiri)
+  const sunProgress = (currentHour / 24); // 0-1 progress dalam sehari
+  const sunX = vb.width - (sunProgress * vb.width); // Bergerak dari kanan ke kiri
+  const equatorY = 250; // Y position garis khatulistiwa
+
+  // Sun indicator - selalu ada (tidak tergantung showDayNight)
+  const sun = document.createElementNS("http://www.w3.org/2000/svg","circle");
+  sun.setAttribute("cx", sunX);
+  sun.setAttribute("cy", equatorY);
+  sun.setAttribute("r", 15);
+  sun.setAttribute("class", "sun-indicator");
+  sunIndicator.appendChild(sun);
+
+  // Sun rays untuk efek visual
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * 45) * Math.PI / 180;
+    const rayLength = 25;
+    const x1 = sunX + Math.cos(angle) * 18;
+    const y1 = equatorY + Math.sin(angle) * 18;
+    const x2 = sunX + Math.cos(angle) * rayLength;
+    const y2 = equatorY + Math.sin(angle) * rayLength;
+    
+    const ray = document.createElementNS("http://www.w3.org/2000/svg","line");
+    ray.setAttribute("x1", x1);
+    ray.setAttribute("y1", y1);
+    ray.setAttribute("x2", x2);
+    ray.setAttribute("y2", y2);
+    ray.setAttribute("class", "sun-ray");
+    sunIndicator.appendChild(ray);
+  }
+
+  if (!showDayNight) {
+    return;
+  }
+
+  // Simplified day/night calculation - lebih sederhana, tanpa wrapping kompleks
+  const dayHalfWidth = vb.width / 4; // 1/4 dari peta = setengah zona siang (6 jam)
+  
+  // Zona siang: sunX ± dayHalfWidth
+  const dayStart = Math.max(0, sunX - dayHalfWidth);
+  const dayEnd = Math.min(vb.width, sunX + dayHalfWidth);
+  
+  // Zona malam: sisanya (kiri dari dayStart dan kanan dari dayEnd)
+  if (dayStart > 0) {
+    const nightLeft = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    nightLeft.setAttribute("x", 0);
+    nightLeft.setAttribute("y", 0);
+    nightLeft.setAttribute("width", dayStart);
+    nightLeft.setAttribute("height", vb.height);
+    nightLeft.setAttribute("class", "night-zone");
+    dayNightLayer.appendChild(nightLeft);
+  }
+  
+  if (dayEnd < vb.width) {
+    const nightRight = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    nightRight.setAttribute("x", dayEnd);
+    nightRight.setAttribute("y", 0);
+    nightRight.setAttribute("width", vb.width - dayEnd);
+    nightRight.setAttribute("height", vb.height);
+    nightRight.setAttribute("class", "night-zone");
+    dayNightLayer.appendChild(nightRight);
+  }
+
+  // Twilight zones (senja/fajar) - hanya di perbatasan siang-malam
+  const twilightWidth = vb.width / 24; // 1 jam twilight
+  
+  // Morning twilight (di kiri zona siang)
+  if (dayStart > twilightWidth) {
+    const morningTwilight = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    morningTwilight.setAttribute("x", dayStart - twilightWidth);
+    morningTwilight.setAttribute("y", 0);
+    morningTwilight.setAttribute("width", twilightWidth);
+    morningTwilight.setAttribute("height", vb.height);
+    morningTwilight.setAttribute("class", "twilight-zone");
+    dayNightLayer.appendChild(morningTwilight);
+  }
+
+  // Evening twilight (di kanan zona siang)
+  if (dayEnd < vb.width - twilightWidth) {
+    const eveningTwilight = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    eveningTwilight.setAttribute("x", dayEnd);
+    eveningTwilight.setAttribute("y", 0);
+    eveningTwilight.setAttribute("width", twilightWidth);
+    eveningTwilight.setAttribute("height", vb.height);
+    eveningTwilight.setAttribute("class", "twilight-zone");
+    dayNightLayer.appendChild(eveningTwilight);
+  }
+}
+
+// === Zone selection ===
+function selectZone(offset, rect) {
+  selectedOffset = offset;
+  
+  // Remove previous selection
+  if (selectedRect) {
+    selectedRect.classList.remove('selected');
+  }
+  
+  // Add selection to current rect
+  rect.classList.add('selected');
+  selectedRect = rect;
+
+  const zoneName = zoneNames[offset.toString()] || `Zona ${offset}`;
+  document.getElementById("selZone").textContent = zoneName;
+  document.getElementById("selOffset").textContent = `Offset: UTC${offset >= 0 ? '+' : ''}${offset}`;
+  
+  const isNegative = offset < 0;
+  const absOffset = Math.abs(offset);
+  const description = `${zoneName} berada ${absOffset} jam ${isNegative ? 'di belakang' : 'di depan'} UTC`;
+  document.getElementById("zoneInfo").textContent = description;
+}
+
+function toggleDayNight() {
+  showDayNight = !showDayNight;
+  document.getElementById("dayNightToggle").textContent = showDayNight ? "🌙 Hide Day/Night" : "🌅 Show Day/Night";
+  updateDayNight();
+}
+
+function toggleEquator() {
+  showEquator = !showEquator;
+  const equatorLine = document.getElementById("equatorLine");
+  equatorLine.style.display = showEquator ? "block" : "none";
+  document.getElementById("equatorToggle").textContent = showEquator ? "🔴 Hide Equator" : "🔴 Show Equator";
+}
+
+function resetSelection() {
+  selectedOffset = null;
+  if (selectedRect) {
+    selectedRect.classList.remove('selected');
+    selectedRect = null;
+  }
+  document.getElementById("selZone").textContent = "Klik strip di peta";
+  document.getElementById("selClock").textContent = "--:--:--";
+  document.getElementById("selOffset").textContent = "Offset: --";
+  document.getElementById("zoneInfo").textContent = "Pilih zona waktu untuk melihat informasi detail";
+}
+function tick(){
+  const t = getACD(new Date());
+  document.getElementById("acdClock").textContent = 
+    pad(t.hour)+":"+pad(t.minute)+":"+pad(t.second);
+  
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthName = months[t.month - 1] || t.month;
+  
+  document.getElementById("acdDate").textContent = 
+    `${pad(t.day)} ${monthName} ${t.year} ACD`;
+  if(selectedOffset !== null){
+    const h = (t.hour + selectedOffset + 24) % 24;
+    document.getElementById("selClock").textContent = 
+      pad(h)+":"+pad(t.minute)+":"+pad(t.second);
+  }
+  
+  // Always update sun position (matahari selalu bergerak di khatulistiwa)
+  updateDayNight();
+  
+  requestAnimationFrame(tick);
+}
+buildTimezoneStrips();
+tick();
+</script>
+</body>
+</html>
